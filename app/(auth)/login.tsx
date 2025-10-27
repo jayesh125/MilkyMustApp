@@ -1,3 +1,4 @@
+// MilkyMustApp\app\(auth)\login.tsx
 import { useState } from "react";
 import { StyleSheet, Alert, Platform, StatusBar, View } from "react-native";
 import {
@@ -15,6 +16,7 @@ import { useAuthContext } from "@/contexts/AuthContext";
 
 function LoginScreen() {
   const [phone, setPhone] = useState("");
+  const [role, setRole] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [attempts, setAttempts] = useState(0);
@@ -53,8 +55,8 @@ function LoginScreen() {
 
   const handleLoginWithOtp = async () => {
     try {
-      await sendLoginOtp(phone);
-      router.push({ pathname: "/verify-otp", params: { phone } });
+      await sendLoginOtp(phone, role);
+      router.push({ pathname: "/verify-otp", params: { phone, role } });
     } catch {
       Alert.alert("Error", "Failed to send OTP");
     }

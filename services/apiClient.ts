@@ -12,7 +12,7 @@ import axios, {
 } from "axios";
 
 const apiClient: AxiosInstance = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || "http://192.168.1.4:8000/",
+  baseURL: process.env.EXPO_PUBLIC_API_URL || "http://10.32.111.144:8000/",
   timeout: 15000,
 });
 
@@ -26,9 +26,11 @@ export const setOnLogout = (fn: () => Promise<void> | void) => {
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = await getAccessToken();
+    console.log("Access Token:", token);
     if (token) {
       config.headers = config.headers ?? {};
       (config.headers as any).Authorization = `Bearer ${token}`;
+      console.log("🔹 Attaching token:", token?.slice(0, 10));
     }
     return config;
   }
@@ -45,13 +47,14 @@ const processQueue = (token: string | null) => {
 
 const refreshTokens = async (): Promise<string> => {
   const refresh = await getRefreshToken();
+  console.log("Refresh Token:", refresh);
   if (!refresh) throw new Error("No refresh token");
 
   // Use a bare axios to avoid interceptor recursion
-  const base =
-    process.env.EXPO_PUBLIC_API_URL || "http://192.168.1.2:8000/auth";
+const base =
+  process.env.EXPO_PUBLIC_API_URL || "http://10.32.111.144:8000/";
   const res = await axios.post(
-    `${base}/token/refresh/`,
+    `${base}auth/token/refresh/`,
     { refresh },
     { timeout: 10000 }
   );
@@ -101,8 +104,10 @@ apiClient.interceptors.response.use(
               original.headers.Authorization = `Bearer ${token}`;
               original._retry = true;
               const res = await apiClient.request(original);
+              console.log("🔹 Request successful:", res);
               resolve(res);
             } catch (e) {
+              console.error("🔹 Request failed:", e);
               reject(e);
             }
           });
@@ -119,6 +124,7 @@ apiClient.interceptors.response.use(
 
         original.headers = original.headers ?? {};
         original.headers.Authorization = `Bearer ${newAccess}`;
+        console.warn("🔸 Received 401 for", original.url);
         return apiClient.request(original);
       } catch (refreshErr) {
         isRefreshing = false;
@@ -127,6 +133,7 @@ apiClient.interceptors.response.use(
         // final fallback → clear and notify app
         await clearAuth();
         if (onLogoutCb) await onLogoutCb();
+
         return Promise.reject(refreshErr);
       }
     }

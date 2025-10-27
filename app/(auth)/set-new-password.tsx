@@ -1,6 +1,8 @@
+// app\(auth)\set-new-password.tsx
+
 import { useState } from "react";
-import { View, StyleSheet, Platform, StatusBar, Alert } from "react-native";
-import { Text, TextInput, Button, useTheme } from "react-native-paper";
+import { View, StyleSheet, Platform, StatusBar } from "react-native";
+import { Text, TextInput, Button, useTheme, Snackbar } from "react-native-paper";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { router } from "expo-router";
 import { setPassword as setPasswordService } from "@/services/authService";
@@ -10,9 +12,12 @@ export default function SetNewPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<{ password?: string; confirmPassword?: string }>({});
   const [loading, setLoading] = useState(false);
+  const [snackbarVisible, setSnackbarVisible] = useState(false);
+
   const theme = useTheme();
   const isDark = theme.dark;
 
+  // Validate fields
   const validateFields = () => {
     const newErrors: typeof errors = {};
     if (!password) newErrors.password = "Password is required";
@@ -24,27 +29,33 @@ export default function SetNewPasswordScreen() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Save password
   const handleSave = async () => {
     if (!validateFields()) return;
 
     setLoading(true);
     try {
       await setPasswordService(password);
-      Alert.alert("Success", "Password updated successfully", [
-        { text: "OK", onPress: () => router.replace("/(tabs)/home") },
-      ]);
+
+      // Show success snackbar
+      setSnackbarVisible(true);
+
+      // Navigate after short delay so user sees snackbar
+      setTimeout(() => router.replace("/(tabs)/home"), 500);
     } catch (err: any) {
       const msg = err.response?.data?.error || "Failed to set password";
-      Alert.alert("Error", msg);
+      setErrors({ password: msg });
     } finally {
       setLoading(false);
     }
   };
 
+  // Skip password setup
   const handleSkip = () => {
     router.replace("/(tabs)/home");
   };
 
+  // Form is valid if passwords exist and match
   const isFormValid = password && confirmPassword && password === confirmPassword;
 
   return (
@@ -78,7 +89,6 @@ export default function SetNewPasswordScreen() {
           value={password}
           onChangeText={(text) => {
             setPassword(text);
-            // Real-time validation
             setErrors((prev) => ({
               ...prev,
               password: !text ? "Password is required" : undefined,
@@ -97,7 +107,6 @@ export default function SetNewPasswordScreen() {
           value={confirmPassword}
           onChangeText={(text) => {
             setConfirmPassword(text);
-            // Real-time validation
             setErrors((prev) => ({
               ...prev,
               confirmPassword:
@@ -122,6 +131,15 @@ export default function SetNewPasswordScreen() {
           Skip for now →
         </Button>
       </KeyboardAwareScrollView>
+
+      {/* Success Snackbar */}
+      <Snackbar
+        visible={snackbarVisible}
+        onDismiss={() => setSnackbarVisible(false)}
+        duration={1500}
+      >
+        Password updated successfully!
+      </Snackbar>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+// app\(auth)\complete-distributor-profile.tsx
 import { useState, useRef, useEffect } from "react";
 import {
   View,
