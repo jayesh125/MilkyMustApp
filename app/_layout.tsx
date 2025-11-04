@@ -1,3 +1,4 @@
+// D:\MilkyMustApp\app\_layout.tsx
 import { useState, createContext, useEffect, useMemo } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { PaperProvider } from "react-native-paper";
@@ -28,12 +29,35 @@ function RootNavigator() {
     );
   }
 
+  if (!user) {
+    // Not logged in → go to (auth)
+    return (
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" />
+      </Stack>
+    );
+  }
+
+  // User is logged in → check role
+  const role = user?.role?.toUpperCase();
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {user ? <Stack.Screen name="(tabs)" /> : <Stack.Screen name="(auth)" />}
+      {role === "DISTRIBUTOR" && (
+        <Stack.Screen name="(roles)/distributor/DistributorDashboard" />
+      )}
+      {role === "CUSTOMER" && (
+        <Stack.Screen name="(roles)/customer/CustomerDashboard" />
+      )}
+      {role === "DELIVERY" && (
+        <Stack.Screen name="(roles)/delivery/DeliveryDashboard" />
+      )}
+      {/* fallback if role missing */}
+      <Stack.Screen name="(tabs)/home" />
     </Stack>
   );
 }
+
 
 export default function RootLayout() {
   const [isDark, setIsDark] = useState(false);

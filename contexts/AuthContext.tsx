@@ -21,38 +21,29 @@ import {
 } from "@/utils/tokenStorage";
 import apiClient, { setOnLogout } from "@/services/apiClient";
 import { router } from "expo-router";
+import { User } from "@/types/auth";
+
 
 type AuthResponse = {
   access: string;
   refresh: string;
-  user: {
-    id: number;
-    phone: string;
-    profile?: {
-      is_complete: boolean;
-      first_name?: string;
-      last_name?: string;
-    };
-  };
+  user: User;
 };
 
 type AuthContextType = {
-  user: AuthResponse["user"] | null;
+  user: User | null;
   loading: boolean;
-  // OTP register/login
-  requestRegisterOtp: (phone: string) => Promise<void>;
-  requestLoginOtp: (phone: string) => Promise<void>;
+  requestRegisterOtp: (phone: string, role: string) => Promise<void>;
+  requestLoginOtp: (phone: string, role: string) => Promise<void>;
   verifyRegisterOtpFn: (phone: string, code: string) => Promise<AuthResponse>;
   verifyLoginOtpFn: (phone: string, code: string) => Promise<AuthResponse>;
-  // Phone + password
   loginWithPassword: (phone: string, password: string) => Promise<AuthResponse>;
-  // Password setup
   setNewPassword: (password: string) => Promise<void>;
-  // Other
   logoutUser: (all?: boolean) => Promise<void>;
   reloadMe: () => Promise<void>;
-  setUser: React.Dispatch<React.SetStateAction<AuthResponse["user"] | null>>;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
 };
+
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -98,12 +89,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   // ---- OTP Register/Login ----
-  const requestRegisterOtp = async (phone: string) => {
-    await sendRegisterOtp(phone);
+  const requestRegisterOtp = async (phone: string, role: string) => {
+    await sendRegisterOtp(phone, role);
   };
 
-  const requestLoginOtp = async (phone: string) => {
-    await sendLoginOtp(phone);
+  const requestLoginOtp = async (phone: string, role: string) => {
+    await sendLoginOtp(phone, role);
   };
 
   const verifyRegisterOtpFn = async (
